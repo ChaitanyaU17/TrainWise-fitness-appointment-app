@@ -1,6 +1,5 @@
 import { NavLink } from "react-router-dom";
 import { assets } from "../assets/assets";
-import LazyLoad from "react-lazyload";
 
 const Footer = () => {
   return (
@@ -9,15 +8,7 @@ const Footer = () => {
         {/* --- left section --- */}
         <div>
           <p className="flex items-center text-4xl font-black text-[#f97000]">
-            <LazyLoad
-             height={201} // Set height for LazyLoad placeholder
-             offset={100} // Start loading image when it's 100px before coming into view
-             once // Load only once when the image first becomes visible
-             placeholder={<div className="bg-gray-300 h-[201px] w-full" />}
-            >
-            <img className="mb-5 w-40" src={assets.logo} alt="" />
-            </LazyLoad>
-            
+            <img loading="lazy" className="mb-5 w-40" src={assets.logo} alt="TrainWise logo" />
             TrainWise
           </p>
           <p className="w-full md:w-2/2 text-slate-300 leading-6">
@@ -34,9 +25,9 @@ const Footer = () => {
           <p className="text-xl mb-5 font-medium">COMPANY</p>
           <ul className="flex flex-col gap-2 text-slate-300">
             <NavLink to='/' onClick={() => scrollTo(0, 0)} className={`hover:text-slate-100`}>HOME</NavLink>
-            <NavLink to='about' onClick={() => scrollTo(0, 0)} className={`hover:text-slate-100`}>ABOUT US</NavLink>
+            <NavLink to='/about' onClick={() => scrollTo(0, 0)} className={`hover:text-slate-100`}>ABOUT US</NavLink>
             <NavLink to='/contact' onClick={() => scrollTo(0, 0)} className={`hover:text-slate-100`}>CONTACT US</NavLink>
-            <NavLink>Privacy Policy</NavLink>
+            <NavLink to='/trainers' onClick={() => scrollTo(0, 0)} className={`hover:text-slate-100`}>ALL TRAINERS</NavLink>
           </ul>
         </div>
 

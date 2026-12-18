@@ -1,34 +1,54 @@
+import { useContext, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
-import LazyLoad from 'react-lazyload';
-
+import { AppContext } from "../context/AppContext";
+import { BannerSkeleton } from "./Shimmer";
 
 const Banner = () => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const { isTrainersLoading } = useContext(AppContext);
+  const [imgLoaded, setImgLoaded] = useState(false);
+
+  if (isTrainersLoading) {
+    return <BannerSkeleton />;
+  }
+
   return (
     <div className="flex bg-primary rounded-lg px-6 sm:px-10 md:px-14 lg:px-12 my-20 md:mx-10">
-      {/* ---left side --- */}
       <div className="flex-1 py-8 sm:py-10 md:py-16 lg:py-24 lg:pl-5">
         <div className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-semibold text-[#f97000]">
-            <p>Book Appointment</p>
-            <p className="mt-4">With 100+ tested fitness trainers</p>
+          <p>Book Appointment</p>
+          <p className="mt-4">With 100+ tested fitness trainers</p>
         </div>
-        <button onClick={() => {navigate('/login'); scrollTo(0, 0)}} className="bg-white text-sm sm:text-base text-gray-600 px-6 py-3 rounded-full mt-6 hover:scale-105 transition-all">Create Account</button>
+        <button
+          onClick={() => {
+            navigate("/login");
+            scrollTo(0, 0);
+          }}
+          className="bg-white text-sm sm:text-base text-gray-600 px-6 py-3 rounded-full mt-6 hover:scale-105 transition-all"
+        >
+          Create Account
+        </button>
       </div>
 
-      {/* ---right side --- */}
-      <div className="hidden md:block md:w-1/2 lg:w-[370px]  relative">
-      <LazyLoad
-       height={201} // Set height for LazyLoad placeholder
-       offset={100} // Start loading image when it's 100px before coming into view
-       once // Load only once when the image first becomes visible
-       placeholder={<div className="bg-gray-300 h-[201px] w-full" />} 
-      >
-      <img className="w-full h-[400px] object-cover absolute bottom-0 right-0 max-w-md" src={assets.appointment} alt='' />
-      </LazyLoad>
+      <div className="hidden md:block md:w-1/2 lg:w-[370px] relative">
+        {!imgLoaded && (
+          <div className="w-full h-[340px] rounded-lg shimmer-bg-dark my-4" />
+        )}
+        <img
+          loading="lazy"
+          decoding="async"
+          onLoad={() => setImgLoaded(true)}
+          onError={() => setImgLoaded(true)}
+          className={`w-full h-[400px] object-cover absolute bottom-0 right-0 max-w-md transition-opacity duration-300 ${
+            imgLoaded ? "opacity-100" : "opacity-0"
+          }`}
+          src={assets.appointment}
+          alt=""
+        />
       </div>
     </div>
-  )
-}
+  );
+};
 
 export default Banner;
