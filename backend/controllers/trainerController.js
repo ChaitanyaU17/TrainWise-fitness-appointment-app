@@ -1,9 +1,17 @@
 import trainerModel from "../models/trainerModel.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import fs from "fs";
+import { v2 as cloudinary } from "cloudinary";
 import appointmentModel from "../models/appointmentModel.js";
+import { sendErrorResponse } from "../utils/errorResponse.js";
 
-// API for trainer Login 
+const DEFAULT_TRAINER_IMAGE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none"><rect width="128" height="128" fill="#F3F4F6"/><circle cx="64" cy="46" r="22" fill="#9CA3AF"/><path d="M24 114c0-22.091 17.909-40 40-40s40 17.909 40 40" fill="#9CA3AF"/></svg>'
+  );
+
 const loginTrainer = async (req, res) => {
 
   try {
@@ -18,7 +26,7 @@ const loginTrainer = async (req, res) => {
       const isMatch = await bcrypt.compare(password, user.password)
 
       if (isMatch) {
-          const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET)
+          const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: '7d' })
           res.json({ success: true, token })
       } else {
           res.json({ success: false, message: "Invalid credentials" })
@@ -26,52 +34,59 @@ const loginTrainer = async (req, res) => {
 
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 }
 
-// API to get trainer appointments for trainer panel
 const appointmentsTrainer = async (req, res) => {
   try {
 
-      const { trainerId } = req.body
+      const trainerId = req.user.id
       const appointments = await appointmentModel.find({ trainerId })
 
       res.json({ success: true, appointments })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 }
 
-// API to cancel appointment for trainer panel
 const appointmentCancle = async (req, res) => {
   try {
 
-      const { trainerId, appointmentId } = req.body
+      const { appointmentId } = req.body
+      const trainerId = req.user.id
 
       const appointmentData = await appointmentModel.findById(appointmentId)
-      if (appointmentData && appointmentData.trainerId === trainerId) {
-          await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
-          return res.json({ success: true, message: 'Appointment Cancelled' })
+      if (!appointmentData || appointmentData.trainerId !== trainerId) {
+          return res.json({ success: false, message: 'Cancellation Failed' })
+      }
+      if (appointmentData.cancelled || appointmentData.isCompleted) {
+          return res.json({ success: false, message: 'Appointment cannot be cancelled' })
       }
 
-      res.json({ success: false, message: 'Appointment Cancelled' })
+      await appointmentModel.findByIdAndUpdate(appointmentId, { cancelled: true })
+
+      const { slotDate, slotTime } = appointmentData
+      const trainerData = await trainerModel.findById(trainerId)
+      if (trainerData?.slots_booked?.[slotDate]) {
+          const updatedSlots = trainerData.slots_booked[slotDate].filter(e => e !== slotTime)
+          await trainerModel.findByIdAndUpdate(trainerId, { [`slots_booked.${slotDate}`]: updatedSlots })
+      }
+
+      res.json({ success: true, message: 'Appointment Cancelled' })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 
 }
 
-// API to mark appointment completed for trainer panel
 const appointmentComplete = async (req, res) => {
   try {
 
-      const { trainerId, appointmentId } = req.body
+      const { appointmentId } = req.body
+      const trainerId = req.user.id
 
       const appointmentData = await appointmentModel.findById(appointmentId)
       if (appointmentData && appointmentData.trainerId === trainerId) {
@@ -79,16 +94,14 @@ const appointmentComplete = async (req, res) => {
           return res.json({ success: true, message: 'Appointment Completed' })
       }
 
-      res.json({ success: false, message: 'Appointment Cancelled' })
+      res.json({ success: false, message: 'Mark Completed Failed' })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 
 }
 
-// API to get all trainers list for Frontend
 const trainerList = async (req, res) => {
   try {
 
@@ -96,97 +109,123 @@ const trainerList = async (req, res) => {
       res.json({ success: true, trainers })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 
 }
 
-// API to change trainer availablity for Admin and trainer Panel
 const changeAvailablity = async (req, res) => {
   try {
 
       const { trainerId } = req.body
 
       const trainerData = await trainerModel.findById(trainerId)
+      if (!trainerData) {
+          return res.json({ success: false, message: 'Trainer not found' })
+      }
       await trainerModel.findByIdAndUpdate(trainerId, { available: !trainerData.available })
       res.json({ success: true, message: 'Availablity Changed' })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 }
 
-// API to get trainer profile for  trainer Panel
 const trainerProfile = async (req, res) => {
   try {
 
-      const { trainerId } = req.body
+      const trainerId = req.user.id
       const profileData = await trainerModel.findById(trainerId).select('-password')
+      if (!profileData) {
+          return res.json({ success: false, message: 'Trainer not found' })
+      }
 
       res.json({ success: true, profileData })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 }
 
-// API to update trainer profile data from  trainer Panel
 const updateTrainerProfile = async (req, res) => {
+  const imageFile = req.file
+
   try {
 
-      const { trainerId, fees, address, available } = req.body
+      const { fees, address, available, about, removeImage } = req.body
+      const trainerId = req.user.id
 
-      await trainerModel.findByIdAndUpdate(trainerId, { fees, address, available })
+      const numericFees = Number(fees)
+      if (!Number.isFinite(numericFees) || numericFees < 0) {
+          return res.json({ success: false, message: 'Please enter valid fees' })
+      }
+
+      let parsedAddress = address
+      if (typeof address === 'string') {
+          try {
+              parsedAddress = JSON.parse(address)
+          } catch {
+              return res.json({ success: false, message: 'Invalid address format' })
+          }
+      }
+
+      const parsedAvailable = available === true || available === 'true'
+      const updateFields = { fees: numericFees, address: parsedAddress, available: parsedAvailable }
+      if (about !== undefined) {
+          updateFields.about = about
+      }
+
+      if (imageFile) {
+          const imageUpload = await cloudinary.uploader.upload(imageFile.path, {
+              resource_type: 'image',
+              transformation: [{ width: 800, height: 800, crop: 'limit', quality: 'auto', fetch_format: 'auto' }],
+          })
+          updateFields.image = imageUpload.secure_url
+      } else if (removeImage === true || removeImage === 'true') {
+          updateFields.image = DEFAULT_TRAINER_IMAGE
+      }
+
+      await trainerModel.findByIdAndUpdate(trainerId, updateFields)
 
       res.json({ success: true, message: 'Profile Updated' })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
+  } finally {
+      if (imageFile?.path) {
+          fs.unlink(imageFile.path, () => {})
+      }
   }
 }
 
-// API to get dashboard data for trainer panel
 const trainerDashboard = async (req, res) => {
   try {
 
-      const { trainerId } = req.body
+      const trainerId = req.user.id
 
-      const appointments = await appointmentModel.find({ trainerId })
+      const appointments = await appointmentModel.find({ trainerId }).sort({ date: -1 })
 
       let earnings = 0
+      const clientIds = new Set()
 
-      appointments.map((item) => {
-          if (item.isCompleted || item.payment) {
+      for (const item of appointments) {
+          if (!item.cancelled && (item.isCompleted || item.payment)) {
               earnings += item.amount
           }
-      })
-
-      let patients = []
-
-      appointments.map((item) => {
-          if (!patients.includes(item.userId)) {
-              patients.push(item.userId)
-          }
-      })
-
-
+          clientIds.add(item.userId)
+      }
 
       const dashData = {
           earnings,
           appointments: appointments.length,
-          patients: patients.length,
-          latestAppointments: appointments.reverse()
+          patients: clientIds.size,
+          latestAppointments: appointments
       }
 
       res.json({ success: true, dashData })
 
   } catch (error) {
-      console.log(error)
-      res.json({ success: false, message: error.message })
+      sendErrorResponse(res, error)
   }
 }
 
