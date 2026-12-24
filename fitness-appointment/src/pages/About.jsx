@@ -1,5 +1,3 @@
-// import React from 'react'
-
 import LazyLoad from "react-lazyload";
 import { assets } from "../assets/assets";
 
@@ -14,9 +12,9 @@ const About = () => {
 
       <div className="flex flex-col my-10 md:flex-row gap-12">
         <LazyLoad
-         height={201} // Set height for LazyLoad placeholder
-         offset={100} // Start loading image when it's 100px before coming into view
-         once // Load only once when the image first becomes visible
+         height={201}
+         offset={100}
+         once
          placeholder={<div className="bg-gray-300 h-[201px] w-full" />}
         >
         <img className="w-full md:max-w-[360px]" src={assets.about} alt="" />
@@ -25,7 +23,7 @@ const About = () => {
           <p>
             At TrainWise, we are committed to revolutionizing the way people
             achieve their fitness goals by connecting them with certified,
-            professional trainers across various specialties. Whether you're
+            professional trainers across various specialties. Whether you&apos;re
             interested in yoga, strength training, cardio, or even boxing, we
             make it easy to find and book sessions with experts who can guide
             you on your fitness journey.
@@ -55,24 +53,24 @@ const About = () => {
         <div className="border px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-primary hover:text-[#f97000] transition-all duration-300 text-gray-600 cursor-pointer">
           <b>Efficiency: </b>
           <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Corrupti
-            atque fugiat architecto!
+            Streamlined trainer discovery and instant slot scheduling that fits
+            seamlessly into your daily routine.
           </p>
         </div>
 
         <div className="border px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-primary hover:text-[#f97000] transition-all duration-300 text-gray-600 cursor-pointer">
           <b>Convenience:</b>
           <p>
-            Lorem ipsum dolor sit amet consectetur adipisicing elit. Ullam,
-            nemo? Eius, unde!
+            Access a curated network of certified fitness professionals across
+            strength, yoga, cardio, cycling, and boxing.
           </p>
         </div>
 
         <div className="border px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-primary hover:text-[#f97000] transition-all duration-300 text-gray-600 cursor-pointer">
           <b>Personalization: </b>
           <p>
-            Lorem ipsum dolor, sit amet consectetur adipisicing elit. Facere
-            minima accusantium consectetur.
+            Tailored one-on-one coaching matched to your fitness level,
+            preferred discipline, and personal goals.
           </p>
         </div>
       </div>

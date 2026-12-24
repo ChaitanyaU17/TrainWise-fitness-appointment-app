@@ -12,9 +12,9 @@ const Contact = () => {
 
       <div className="my-10 flex flex-col justify-center md:flex-row gap-10 mb-28 text-sm">
         <LazyLoad
-          height={201} // Set height for LazyLoad placeholder
-          offset={100} // Start loading image when it's 100px before coming into view
-          once // Load only once when the image first becomes visible
+          height={201}
+          offset={100}
+          once
           placeholder={<div className="bg-gray-300 h-[201px] w-full" />}
         >
           <img
@@ -26,16 +26,16 @@ const Contact = () => {
         <div className="flex flex-col justify-center items-start gap-6">
           <p className="font-semibold text-lg text-gray-600">OUR OFFICE</p>
           <p className="text-gray-500">
-            54709 Willms Station <br /> Suite 350, Washington, USA
+            54709 Pune Station <br /> Suite 350, Maharashtra, India
           </p>
           <p className="text-gray-500">
-            Tel: (212) 417-8899 <br /> Email: chaitanyaumbarkar2002@gmail.com
+            Phone: (+91) 9579138912 <br /> Email: chaitanyaumbarkar2002@gmail.com
           </p>
           <p className="font-semibold text-lg text-gray-600">
-            Careers at PRESCRIPTO
+            Careers at TrainWise
           </p>
           <p className="text-gray-500">
-            Learn more about aur teams and job openings.
+            Learn more about our teams and job openings.
           </p>
           <button className="border border-black px-8 py-4 text-sm hover:bg-black hover:text-[#f97000] transition-all duration-500">
             {" "}

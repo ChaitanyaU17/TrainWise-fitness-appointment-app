@@ -1,16 +1,17 @@
-// import React from 'react'
 import { useContext, useEffect, useState } from "react";
-import { AppContext } from "../context/AppContext"; // Fixed context import typo
-import LazyLoad from "react-lazyload";
+import { AppContext } from "../context/AppContext";
 import axios from "axios";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { AppointmentRowSkeleton } from "../components/Shimmer";
+import { optimizeImageUrl } from "../utils/imageUtils";
 
 const MyAppointments = () => {
   const { backendUrl, token, getTrainersData } = useContext(AppContext);
   const navigate = useNavigate();
 
   const [appointments, setAppointments] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
   const months = [
     "",
     "Jan",
@@ -35,6 +36,7 @@ const MyAppointments = () => {
   };
 
   const getUserAppointments = async () => {
+    setIsLoading(true);
     try {
       const { data } = await axios.get(backendUrl + "/api/user/appointments", {
         headers: { token },
@@ -45,6 +47,8 @@ const MyAppointments = () => {
     } catch (error) {
       console.log(error);
       toast.error(error.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -59,6 +63,7 @@ const MyAppointments = () => {
       if (data.success) {
         toast.success(data.message);
         getUserAppointments();
+        getTrainersData();
       } else {
         toast.error(data.message);
       }
@@ -86,9 +91,11 @@ const MyAppointments = () => {
             { headers: { token } }
           );
           if (data.success) {
+            toast.success(data.message || "Payment Successful");
             navigate("/my-appointments");
-            getUserAppointments(); // This will fetch updated appointments
-            console.log(getUserAppointments());
+            getUserAppointments();
+          } else {
+            toast.error(data.message || "Payment verification failed");
           }
         } catch (error) {
           console.log(error);
@@ -100,7 +107,6 @@ const MyAppointments = () => {
     rzp.open();
   };
 
-  // Function to make payment using razorpay
   const appointmentRazorpay = async (appointmentId) => {
     try {
       const { data } = await axios.post(
@@ -120,34 +126,36 @@ const MyAppointments = () => {
   };
 
   useEffect(() => {
-    if (token) {
-      getUserAppointments();
-      getTrainersData();
+    if (!token) {
+      navigate("/login");
+      return;
     }
+    getUserAppointments();
+    getTrainersData();
   }, [token]);
 
   return (
     <div className="pb-3 mt-12 font-medium text-zinc-700 border-b">
       <p>My Appointments</p>
-      <div>
-        {appointments.map((item, index) => (
+      {isLoading ? (
+        <AppointmentRowSkeleton count={3} />
+      ) : appointments.length === 0 ? (
+        <p className="text-sm text-gray-500 py-8">No appointments booked yet.</p>
+      ) : (
+        <div>
+          {appointments.map((item) => (
           <div
             className="grid grid-cols-[1fr_2fr] gap-4 sm:flex sm:gap-5 py-2 border-b"
-            key={index}
+            key={item._id}
           >
             <div>
-              <LazyLoad
-                height={201} // Set height for LazyLoad placeholder
-                offset={100} // Start loading image when it's 100px before coming into view
-                once // Load only once when the image first becomes visible
-                placeholder={<div className="bg-gray-300 h-[201px] w-full" />}
-              >
-                <img
-                  className="w-32 bg-indigo-50"
-                  src={item.trainerData.image}
-                  alt={item.trainerData.name}
-                />
-              </LazyLoad>
+              <img
+                loading="lazy"
+                decoding="async"
+                className="w-32 bg-indigo-50"
+                src={optimizeImageUrl(item.trainerData.image, 500)}
+                alt={item.trainerData.name}
+              />
             </div>
             <div className="flex-1 text-sm text-zinc-600 ">
               <p className="text-neutral-800 font-semibold">
@@ -166,7 +174,7 @@ const MyAppointments = () => {
             </div>
             <div className="flex flex-col gap-2 justify-end">
               {!item.cancelled && item.payment && !item.isCompleted && (
-                <button className="sm:min-w-48 py-2 border rounded text-stone-500 bg-indio-50">
+                <button className="sm:min-w-48 py-2 border rounded text-stone-500 bg-indigo-50">
                   Paid
                 </button>
               )}
@@ -195,7 +203,8 @@ const MyAppointments = () => {
             </div>
           </div>
         ))}
-      </div>
+        </div>
+      )}
     </div>
   );
 };
