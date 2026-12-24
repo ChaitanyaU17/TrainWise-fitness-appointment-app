@@ -5,7 +5,6 @@ const Footer = () => {
   return (
     <div className="md:mx-10 bg-primary text-[#f97000] rounded-md">
       <div className="flex flex-col p-5 sm:grid grid-cols-[3fr_1fr_1fr] gap-14 my-10 mt-40 text-sm">
-        {/* --- left section --- */}
         <div>
           <p className="flex items-center text-4xl font-black text-[#f97000]">
             <img loading="lazy" className="mb-5 w-40" src={assets.logo} alt="TrainWise logo" />
@@ -20,7 +19,6 @@ const Footer = () => {
           </p>
         </div>
 
-        {/* --- center section --- */}
         <div>
           <p className="text-xl mb-5 font-medium">COMPANY</p>
           <ul className="flex flex-col gap-2 text-slate-300">
@@ -31,16 +29,14 @@ const Footer = () => {
           </ul>
         </div>
 
-        {/* --- right section --- */}
         <div>
           <p className="text-xl mb-5 font-medium">GET IN TOUCH</p>
           <ul className="flex flex-col gap-2 text-slate-300">
-            <li>+91-212-417-8899</li>
+            <li>+91-9579138912</li>
             <li>chaitanyaumbarkar2002@gmail.com</li>
           </ul>
         </div>
       </div>
-      {/* --- copyright text --- */}
       <div>
         <hr />
         <p className="py-5 text-sm text-center">

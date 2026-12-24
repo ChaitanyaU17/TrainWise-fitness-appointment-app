@@ -1,85 +1,102 @@
-/* eslint-disable react/prop-types */
 import { createContext, useEffect, useState } from "react";
 import { toast } from "react-toastify";
-import axios from 'axios'
+import axios from "axios";
 
-export const AppContext = createContext()
+export const AppContext = createContext();
 
 const AppContextProvider = (props) => {
+  const currencySymbol = import.meta.env.VITE_CURRENCY || "$";
+  const backendUrl = import.meta.env.VITE_BACKEND_URL;
 
-    const currencySymbol = '$'
-    const backendUrl = import.meta.env.VITE_BACKEND_URL
+  const [trainers, setTrainers] = useState([]);
+  const [isTrainersLoading, setIsTrainersLoading] = useState(true);
+  const [token, setToken] = useState(
+    localStorage.getItem("token") ? localStorage.getItem("token") : false
+  );
+  const [userData, setUserData] = useState(false);
+  const [isProfileLoading, setIsProfileLoading] = useState(false);
 
-    const [trainers, setTrainers] = useState([])
-    const [token, setToken] = useState(localStorage.getItem('token') ? localStorage.getItem('token') : false);
-    const [userData, setUserData] = useState(false) 
-
-    // Getting trainers using API
-    const getTrainersData = async () => {
-
-        try {
-
-            const { data } = await axios.get(backendUrl + '/api/trainer/list');
-             
-            if (data.success) {
-                setTrainers(data.trainers)
-            } else {
-                toast.error(data.message)
-            }
-
-        } catch (error) {
-            console.log(error)
-            toast.error(error.message)
-        }
-
-    }
-
-  // Getting User Profile using API
-  const loadUserProfileData = async () => {
-
+  const getTrainersData = async () => {
+    setIsTrainersLoading(true);
     try {
-
-        const { data } = await axios.get(backendUrl + '/api/user/get-profile', { headers: { token } })
-
-        if (data.success) {
-            setUserData(data.userData)
-        } else {
-            toast.error(data.message)
-        }
-
+      const { data } = await axios.get(backendUrl + "/api/trainer/list");
+      if (data.success) {
+        setTrainers(data.trainers);
+      } else {
+        toast.error(data.message);
+      }
     } catch (error) {
-        console.log(error)
-        toast.error(error.message)
+      console.log(error);
+      toast.error(error.message);
+    } finally {
+      setIsTrainersLoading(false);
     }
+  };
 
-}
+  const loadUserProfileData = async () => {
+    setIsProfileLoading(true);
+    try {
+      const { data } = await axios.get(backendUrl + "/api/user/get-profile", {
+        headers: { token },
+      });
 
-useEffect(() => {
-    getTrainersData()
-}, [])
+      if (data.success && data.userData) {
+        setUserData(data.userData);
+      } else {
+        const msg = data.message?.toLowerCase() || "";
+        if (
+          !data.userData ||
+          msg.includes("authorized") ||
+          msg.includes("jwt") ||
+          msg.includes("signature") ||
+          msg.includes("invalid token") ||
+          msg.includes("expired")
+        ) {
+          localStorage.removeItem("token");
+          setToken(false);
+          setUserData(false);
+        }
+        if (data.message) {
+          toast.error(data.message);
+        }
+      }
+    } catch (error) {
+      console.log(error);
+      toast.error(error.message);
+    } finally {
+      setIsProfileLoading(false);
+    }
+  };
 
-useEffect(() => {
+  useEffect(() => {
+    getTrainersData();
+  }, []);
+
+  useEffect(() => {
     if (token) {
-        loadUserProfileData()
+      loadUserProfileData();
     } else {
-        setUserData(false);
+      setUserData(false);
     }
-}, [token])
+  }, [token]);
 
-    const value = {
-        trainers, getTrainersData,
-        currencySymbol,
-        backendUrl,
-        token, setToken,
-        userData, setUserData, loadUserProfileData
-    }
+  const value = {
+    trainers,
+    isTrainersLoading,
+    getTrainersData,
+    currencySymbol,
+    backendUrl,
+    token,
+    setToken,
+    userData,
+    setUserData,
+    isProfileLoading,
+    loadUserProfileData,
+  };
 
-    return (
-        <AppContext.Provider value={value}>
-            {props.children}
-        </AppContext.Provider>
-    )
+  return (
+    <AppContext.Provider value={value}>{props.children}</AppContext.Provider>
+  );
+};
 
-}
-
-export default AppContextProvider
+export default AppContextProvider;

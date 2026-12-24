@@ -1,7 +1,6 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { assets } from "../assets/assets";
 import { useContext, useState } from "react";
-import LazyLoad from "react-lazyload";
 import { AppContext } from "../context/AppContext";
 
 const Navbar = () => {
@@ -51,16 +50,12 @@ const Navbar = () => {
       <div className="flex items-center gap-4">
         {token && userData ? (
           <div className="flex items-center gap-2 cursor-pointer group relative">
-            <LazyLoad>
-              <img
-                className="w-8 rounded-full"
-                src={userData.image}
-                alt=""
-              />
-            </LazyLoad>
-            <LazyLoad>
-              <img className="w-2.5" src={assets.dropdown_icon} alt="" />
-            </LazyLoad>
+            <img
+              className="w-8 h-8 object-cover rounded-full"
+              src={userData.image}
+              alt=""
+            />
+            <img className="w-2.5" src={assets.dropdown_icon} alt="" />
 
             <div className="absolute top-0 right-0 pt-14 text-base font-medium text-gray-600 z-20 hidden group-hover:block">
               <div className="md:w-48 bg-stone-100 rounded flex flex-col gap-4 p-4 ">
@@ -93,15 +88,13 @@ const Navbar = () => {
             Create Account
           </button>
         )}
-        <LazyLoad>
-          <img
-            onClick={() => setShowMenu(true)}
-            className="w-6 md:hidden"
-            src={assets.menu_icon}
-            alt=""
-          />
-        </LazyLoad>
-        {/* --- mobile view --- */}
+        <img
+          onClick={() => setShowMenu(true)}
+          className="w-6 md:hidden cursor-pointer"
+          src={assets.menu_icon}
+          alt="Menu"
+        />
+        {/* mobile view */}
         <div
           className={` ${
             showMenu ? "fixed w-full" : "h-0 w-0"
@@ -109,24 +102,20 @@ const Navbar = () => {
         >
           <div className="flex items-center justify-between px-5 py-6 ">
           <p className="flex items-center font-black text-xl text-[#f97000]">
-        <LazyLoad>
-          <img
-            className="w-16 cursor-pointer"
-            src={assets.logo}
-            alt=""
-          />
-        </LazyLoad>
-        TrainWise
-      </p>
+            <img
+              className="w-16 cursor-pointer"
+              src={assets.logo}
+              alt=""
+            />
+            TrainWise
+          </p>
 
-            <LazyLoad>
-              <img
-                className="w-7"
-                onClick={() => setShowMenu(false)}
-                src={assets.cross_icon}
-                alt=""
-              />
-            </LazyLoad>
+            <img
+              className="w-7 cursor-pointer"
+              onClick={() => setShowMenu(false)}
+              src={assets.cross_icon}
+              alt="Close"
+            />
           </div>
           <ul className="flex flex-col items-center gap-2 mt-5 px-5 text-lg font-medium">
             <NavLink onClick={() => setShowMenu(false)} to="/">
@@ -141,6 +130,35 @@ const Navbar = () => {
             <NavLink onClick={() => setShowMenu(false)} to="/contact">
               <p className="px-4 py-2 rounded inline-block">CONTACT</p>
             </NavLink>
+            {token && userData ? (
+              <>
+                <NavLink onClick={() => setShowMenu(false)} to="/my-profile">
+                  <p className="px-4 py-2 rounded inline-block">MY PROFILE</p>
+                </NavLink>
+                <NavLink onClick={() => setShowMenu(false)} to="/my-appointments">
+                  <p className="px-4 py-2 rounded inline-block">MY APPOINTMENTS</p>
+                </NavLink>
+                <button
+                  onClick={() => {
+                    setShowMenu(false);
+                    logout();
+                  }}
+                  className="px-4 py-2 rounded text-red-600"
+                >
+                  LOGOUT
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => {
+                  setShowMenu(false);
+                  navigate("/login");
+                }}
+                className="bg-primary text-white px-8 py-3 rounded-full font-light mt-4"
+              >
+                Create Account / Login
+              </button>
+            )}
           </ul>
         </div>
       </div>
