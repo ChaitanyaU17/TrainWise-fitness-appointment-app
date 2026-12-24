@@ -1,6 +1,5 @@
 import jwt from 'jsonwebtoken'
 
-// user authentication middleware
 const authUser = async (req, res, next) => {
     const { token } = req.headers
     if (!token) {
@@ -8,11 +7,13 @@ const authUser = async (req, res, next) => {
     }
     try {
         const token_decode = jwt.verify(token, process.env.JWT_SECRET)
+        req.userId = token_decode.id
+        req.body = req.body || {}
         req.body.userId = token_decode.id
         next()
     } catch (error) {
         console.log(error)
-        res.json({ success: false, message: error.message })
+        res.json({ success: false, message: 'Not Authorized Login Again' })
     }
 }
 
